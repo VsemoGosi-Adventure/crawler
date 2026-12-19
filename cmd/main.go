@@ -23,11 +23,14 @@ func main() {
 	defer prod.Close()
 
 	timepadClient := provider.NewTimepadClient(cfg.TimepadCity, cfg.TimepadToken)
+	if cfg.TimepadURL != "" {
+		timepadClient.SetBaseURL(cfg.TimepadURL)
+	}
 
 	crawlerSvc := service.NewCrawlerService(
 		prod,
 		cfg.CrawlerInterval,
-		timepadClient,
+		provider.WithCategories(timepadClient, cfg.CategoryURL, cfg.CategoryModel),
 	)
 
 	ctx, cancel := context.WithCancel(context.Background())
