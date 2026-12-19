@@ -30,7 +30,7 @@ func main() {
 	crawlerSvc := service.NewCrawlerService(
 		prod,
 		cfg.CrawlerInterval,
-		provider.WithCategories(timepadClient, cfg.CategoryURL, cfg.CategoryModel),
+		timepadClient,
 	)
 
 	ctx, cancel := context.WithCancel(context.Background())
