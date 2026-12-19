@@ -83,13 +83,32 @@ type timepadEvent struct {
 }
 
 type timepadLocation struct {
-	Name        *string   `json:"name"`
-	Venue       *string   `json:"venue"`
-	City        *string   `json:"city"`
-	Address     *string   `json:"address"`
-	Coordinates []float64 `json:"coordinates"`
-	Latitude    *float64  `json:"latitude"`
-	Longitude   *float64  `json:"longitude"`
+	Name        *string         `json:"name"`
+	Venue       *string         `json:"venue"`
+	City        *string         `json:"city"`
+	Address     *string         `json:"address"`
+	Coordinates json.RawMessage `json:"coordinates"`
+	Latitude    *float64        `json:"latitude"`
+	Longitude   *float64        `json:"longitude"`
+}
+
+func (l *timepadLocation) coordinates() (latitude, longitude *float64) {
+	if l.Latitude != nil && l.Longitude != nil {
+		return l.Latitude, l.Longitude
+	}
+
+	// Timepad also sends coordinate arrays containing strings. Decode the
+	// fallback independently so a malformed pair cannot discard the page.
+	var pair []json.Number
+	if err := json.Unmarshal(l.Coordinates, &pair); err != nil || len(pair) < 2 {
+		return nil, nil
+	}
+	lat, latErr := pair[0].Float64()
+	lon, lonErr := pair[1].Float64()
+	if latErr != nil || lonErr != nil || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+		return nil, nil
+	}
+	return &lat, &lon
 }
 
 type timepadCategory struct {
@@ -240,15 +259,7 @@ func (c *TimepadClient) toCrawledEvent(ev timepadEvent) (dto.CrawledEventMessage
 			loc.Address = city
 		}
 
-		if ev.Location.Latitude != nil && ev.Location.Longitude != nil {
-			loc.Latitude = ev.Location.Latitude
-			loc.Longitude = ev.Location.Longitude
-		} else if len(ev.Location.Coordinates) >= 2 {
-			lat := ev.Location.Coordinates[0]
-			lon := ev.Location.Coordinates[1]
-			loc.Latitude = &lat
-			loc.Longitude = &lon
-		}
+		loc.Latitude, loc.Longitude = ev.Location.coordinates()
 	}
 
 	tags := make([]string, 0, len(ev.Categories))

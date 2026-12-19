@@ -17,8 +17,6 @@ type Config struct {
 	TimepadCity     string        `env:"TIMEPAD_CITY"`
 	TimepadToken    string        `env:"TIMEPAD_TOKEN"`
 	TimepadURL      string        `env:"TIMEPAD_URL"`
-	CategoryURL     string        `env:"CATEGORY_MODEL_URL"`
-	CategoryModel   string        `env:"CATEGORY_MODEL"`
 }
 
 func Load() (*Config, error) {
